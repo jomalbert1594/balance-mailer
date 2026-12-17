@@ -5,12 +5,12 @@
 
 ## Process
 1. Wait on `SendChannel` (`await foreach`). When a trigger arrives, start a send run.
-2. Loop over each database entry configured in `DatabaseOptions` to get its `Directory` and email credentials (`Email` and `Password`).
+2. Loop over each database entry configured in `DatabaseOptions` to get its `Directory`, `Smtp` settings, and resolved email credentials (`EmailEnvVar` and `PasswordEnvVar`) via `IConfiguration` (or post-configured options).
 3. Query PostgreSQL in batches (`TaskOptions.Sender.BatchSize`, keyset pagination `Id > lastId`, fresh `IServiceScope` per batch) for `SOAHeader` rows where `DatabaseName == db` and `Status == Rendered` (PostgreSQL is the source of truth, not directory scanning).
-4. If eligible rows exist for the database, open one authenticated MailKit `SmtpClient` session using `SmtpOptions` and the database's email credentials (reconnecting on transient disconnect; respect `SmtpOptions.DelayBetweenEmailsMs` if configured).
+4. If eligible rows exist for the database, open one authenticated MailKit `SmtpClient` session using the database entry's `Smtp` settings and resolved email credentials (reconnecting on transient disconnect; respect `Smtp.DelayBetweenEmailsMs` if configured).
 5. For each `SOAHeader`:
    - Verify `{Directory}/{Id}.pdf` exists on disk.
-   - Build the email using `EmailTemplateOptions` (`SubjectTemplate`, `BodyTemplate`, optional `ReplyTo` / `CcEmails`) and attach the PDF using a customer-friendly filename (e.g., `AttachmentFileNameTemplate`: `SOA_{CustomerName}_{DateIssued:yyyy-MM-dd}.pdf`).
+   - Build the email using `EmailTemplateOptions` (`SubjectTemplate`, `BodyTemplate`) and attach the PDF using a customer-friendly filename (e.g., `AttachmentFileNameTemplate`: `SOA_{CustomerName}_{DateIssued:yyyy-MM-dd}.pdf`).
    - Respect `Safety.DryRun` and `Safety.TestRecipientEmail` when enabled.
    - Send the email to `CustomerEmail` (or `TestRecipientEmail` when configured).
    - On success, persist in a single DB save/transaction:

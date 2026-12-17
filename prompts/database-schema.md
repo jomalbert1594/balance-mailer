@@ -31,6 +31,7 @@ SOAHeader:
     indexes:
         - (Status, DatabaseName, Id)
         - (Status, Id)
+        - UNIQUE (DatabaseName, CardCode) WHERE Status IN ('Compiled', 'Rendered')  # prevents duplicate in-flight SOAs while preserving history (Sent/CleanedUp/Failed) and allowing future SOAs once completed
 ```
 
 ## `SOAItem`

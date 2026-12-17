@@ -3,6 +3,7 @@
 - The API endpoint writes a `CompileTrigger` token (specifying `NearingDue`, `Overdue`, or both) to a bounded `System.Threading.Channels.Channel<CompileTrigger>` (`Capacity = 1`, `BoundedChannelFullMode.DropWrite`), named `CompileChannel`.
 - The background worker awaits `CompileChannel` via `await foreach` (zero CPU usage when idle; automatically deduplicates overlapping triggers).
   - One token executes one compilation run across configured databases.
+- **Reusability**: Encapsulate the per-Business-Partner compilation logic (steps 6–10, including checking for existing in-flight `SOAHeader` rows with `Status IN ('Compiled', 'Rendered')`) in a reusable service method shared between this batch task and the on-demand endpoint in [API Endpoints](../api-endpoints.md).
 
 ## Process
 1. Iterate over each database entry configured in `DatabaseOptions`.
@@ -11,6 +12,7 @@
 4. Keep the company and bank details in memory as shared header fields for this database run.
 5. Paginate `BusinessPartners` (`CurrentAccountBalance gt 0 and CardType eq 'cCustomer'`, termed clients only) in batches using `TaskOptions.Compile.BatchSize` (`Prefer: odata.maxpagesize` and `@odata.nextLink`).
 6. For each `BusinessPartner`:
+   - Check PostgreSQL for an existing in-flight `SOAHeader` (`DatabaseName == db && CardCode == cardCode && Status IN ('Compiled', 'Rendered')`); if found, skip so no duplicate SOA is queued for rendering/sending.
    - Validate `EmailAddress` (skip and log a warning if missing or invalid so `Render Task` does not generate unsendable PDFs).
    - Look up `BusinessPartnerIndex` by `(CardCode, DatabaseName)`:
      - If existing and `LastSent` is not null: proceed only if `(currentDate - LastSent).Days > ResendDays`.
