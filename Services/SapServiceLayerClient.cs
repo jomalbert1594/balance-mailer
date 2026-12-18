@@ -164,6 +164,25 @@ public sealed class SapServiceLayerClient : ISapServiceLayerClient
             return page?.Value.FirstOrDefault();
         }
 
+        public async Task<SapBusinessPartner?> GetBusinessPartnerAsync(string cardCode, CancellationToken cancellationToken)
+        {
+            var escapedKey = Uri.EscapeDataString(EscapeODataString(cardCode));
+            var uri = $"{_entityPrefix}/BusinessPartners('{escapedKey}')?$select=CardCode,CardName,CurrentAccountBalance,EmailAddress,Address,Phone1,Cellular,CardType,PayTermsGrpCode";
+            using var response = await SendWithReauthAsync(
+                _v1Client,
+                $"{_entityPrefix}/Login",
+                () => new HttpRequestMessage(HttpMethod.Get, uri),
+                cancellationToken);
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return null;
+            }
+
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadFromJsonAsync<SapBusinessPartner>(JsonOptions, cancellationToken);
+        }
+
         public async IAsyncEnumerable<IReadOnlyList<SapBusinessPartner>> GetBusinessPartnersAsync(
             int batchSize,
             IReadOnlyCollection<int> excludedPayTermsGrpCodes,

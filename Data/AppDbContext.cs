@@ -45,6 +45,9 @@ public sealed class AppDbContext : DbContext
 
             entity.HasIndex(x => new { x.Status, x.DatabaseName, x.Id });
             entity.HasIndex(x => new { x.Status, x.Id });
+            entity.HasIndex(x => new { x.DatabaseName, x.CardCode })
+                .IsUnique()
+                .HasFilter("\"Status\" IN ('Compiled', 'Rendered')");
 
             entity.HasMany(x => x.Items)
                 .WithOne(x => x.Header)

@@ -42,6 +42,16 @@ public sealed class SapServiceLayerClientTests
                 return JsonResponse(HttpStatusCode.OK, """{"CompanyName":"Test Co","Address":"100 Main"}""");
             }
 
+            if (pathAndQuery.StartsWith("/b1s/v1/BusinessPartners('C1')", StringComparison.Ordinal))
+            {
+                return JsonResponse(HttpStatusCode.OK, """{"CardCode":"C1","CardName":"One","CurrentAccountBalance":100,"CardType":"cCustomer"}""");
+            }
+
+            if (pathAndQuery.StartsWith("/b1s/v1/BusinessPartners('MISSING')", StringComparison.Ordinal))
+            {
+                return new HttpResponseMessage(HttpStatusCode.NotFound);
+            }
+
             if (pathAndQuery.StartsWith("/b1s/v1/BusinessPartners", StringComparison.Ordinal))
             {
                 bpCalls++;
@@ -85,6 +95,13 @@ public sealed class SapServiceLayerClientTests
             Assert.Equal(2, allPartners.Count);
             Assert.Equal("C1", allPartners[0].CardCode);
             Assert.Equal("C2", allPartners[1].CardCode);
+
+            var singleBp = await session.GetBusinessPartnerAsync("C1", CancellationToken.None);
+            Assert.NotNull(singleBp);
+            Assert.Equal("One", singleBp.CardName);
+
+            var missingBp = await session.GetBusinessPartnerAsync("MISSING", CancellationToken.None);
+            Assert.Null(missingBp);
         }
 
         Assert.Contains("POST /b1s/v2/Login", requests);

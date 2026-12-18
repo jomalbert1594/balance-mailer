@@ -2,44 +2,42 @@ using BalanceEmailer.Options;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using MimeKit;
 
 namespace BalanceEmailer.Services;
 
 /// <summary>
-/// MailKit-backed SMTP session factory reusing one authenticated connection per database batch.
+/// MailKit-backed SMTP session factory reusing one authenticated connection per database batch,
+/// using each database entry's own <see cref="DatabaseSmtpOptions"/> and resolved credentials.
 /// </summary>
 public sealed class MailKitEmailSender : IEmailSender
 {
-    private readonly IOptions<SmtpOptions> _smtpOptions;
     private readonly ILogger<MailKitEmailSender> _logger;
 
-    public MailKitEmailSender(IOptions<SmtpOptions> smtpOptions, ILogger<MailKitEmailSender> logger)
+    public MailKitEmailSender(ILogger<MailKitEmailSender> logger)
     {
-        _smtpOptions = smtpOptions;
         _logger = logger;
     }
 
     public async Task<ISmtpSession> OpenSessionAsync(DatabaseConfig dbConfig, CancellationToken cancellationToken)
     {
-        var session = new MailKitSmtpSession(_smtpOptions.Value, dbConfig, _logger);
+        var session = new MailKitSmtpSession(dbConfig, _logger);
         await session.EnsureConnectedAsync(cancellationToken);
         return session;
     }
 
     private sealed class MailKitSmtpSession : ISmtpSession
     {
-        private readonly SmtpOptions _smtpOptions;
         private readonly DatabaseConfig _dbConfig;
+        private readonly DatabaseSmtpOptions _smtp;
         private readonly ILogger _logger;
         private readonly SmtpClient _client = new();
         private bool _disposed;
 
-        public MailKitSmtpSession(SmtpOptions smtpOptions, DatabaseConfig dbConfig, ILogger logger)
+        public MailKitSmtpSession(DatabaseConfig dbConfig, ILogger logger)
         {
-            _smtpOptions = smtpOptions;
             _dbConfig = dbConfig;
+            _smtp = dbConfig.Smtp;
             _logger = logger;
         }
 
@@ -55,13 +53,13 @@ public sealed class MailKitEmailSender : IEmailSender
                 await _client.DisconnectAsync(true, cancellationToken);
             }
 
-            var socketOptions = _smtpOptions.UseSsl
+            var socketOptions = _smtp.UseSsl
                 ? SecureSocketOptions.SslOnConnect
-                : _smtpOptions.StartTls
+                : _smtp.StartTls
                     ? SecureSocketOptions.StartTls
                     : SecureSocketOptions.Auto;
 
-            await _client.ConnectAsync(_smtpOptions.Host, _smtpOptions.Port, socketOptions, cancellationToken);
+            await _client.ConnectAsync(_smtp.Host, _smtp.Port, socketOptions, cancellationToken);
 
             if (!string.IsNullOrWhiteSpace(_dbConfig.Email))
             {
@@ -104,9 +102,9 @@ public sealed class MailKitEmailSender : IEmailSender
                 await _client.SendAsync(message, cancellationToken);
             }
 
-            if (_smtpOptions.DelayBetweenEmailsMs > 0)
+            if (_smtp.DelayBetweenEmailsMs > 0)
             {
-                await Task.Delay(_smtpOptions.DelayBetweenEmailsMs, cancellationToken);
+                await Task.Delay(_smtp.DelayBetweenEmailsMs, cancellationToken);
             }
         }
 
@@ -146,19 +144,19 @@ public sealed class MailKitEmailSender : IEmailSender
             CancellationToken cancellationToken)
         {
             var message = new MimeMessage();
-            var fromName = string.IsNullOrWhiteSpace(_smtpOptions.FromDisplayName)
+            var fromName = string.IsNullOrWhiteSpace(_smtp.FromDisplayName)
                 ? _dbConfig.Email
-                : _smtpOptions.FromDisplayName;
+                : _smtp.FromDisplayName;
 
             message.From.Add(new MailboxAddress(fromName, _dbConfig.Email));
             message.To.Add(new MailboxAddress(recipientName, recipientEmail));
 
-            if (!string.IsNullOrWhiteSpace(_smtpOptions.ReplyTo))
+            if (!string.IsNullOrWhiteSpace(_smtp.ReplyTo))
             {
-                message.ReplyTo.Add(MailboxAddress.Parse(_smtpOptions.ReplyTo));
+                message.ReplyTo.Add(MailboxAddress.Parse(_smtp.ReplyTo));
             }
 
-            foreach (var cc in _smtpOptions.CcEmails.Where(x => !string.IsNullOrWhiteSpace(x)))
+            foreach (var cc in _smtp.CcEmails.Where(x => !string.IsNullOrWhiteSpace(x)))
             {
                 message.Cc.Add(MailboxAddress.Parse(cc));
             }

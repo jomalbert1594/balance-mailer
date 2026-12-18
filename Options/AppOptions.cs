@@ -39,23 +39,6 @@ public sealed class SafetyOptions
 }
 
 /// <summary>
-/// SMTP server and dispatch options ("SmtpOptions" section).
-/// </summary>
-public sealed class SmtpOptions
-{
-    public const string SectionName = "SmtpOptions";
-
-    public string Host { get; set; } = string.Empty;
-    public int Port { get; set; } = 587;
-    public bool UseSsl { get; set; } = false;
-    public bool StartTls { get; set; } = true;
-    public string FromDisplayName { get; set; } = string.Empty;
-    public string? ReplyTo { get; set; }
-    public List<string> CcEmails { get; set; } = [];
-    public int DelayBetweenEmailsMs { get; set; } = 200;
-}
-
-/// <summary>
 /// Email subject, body, and attachment filename templates ("EmailTemplateOptions" section).
 /// </summary>
 public sealed class EmailTemplateOptions
@@ -104,21 +87,39 @@ public sealed class CleanupTaskOptions
 }
 
 /// <summary>
+/// Per-database SMTP connection and throttle settings.
+/// </summary>
+public sealed class DatabaseSmtpOptions
+{
+    public string Host { get; set; } = string.Empty;
+    public int Port { get; set; } = 587;
+    public bool UseSsl { get; set; } = false;
+    public bool StartTls { get; set; } = true;
+    public int DelayBetweenEmailsMs { get; set; } = 200;
+    public string? FromDisplayName { get; set; }
+    public string? ReplyTo { get; set; }
+    public List<string> CcEmails { get; set; } = [];
+}
+
+/// <summary>
 /// Per-database settings ("DatabaseOptions" dictionary values).
 /// </summary>
 public sealed class DatabaseConfig
 {
     public string Database { get; set; } = string.Empty;
     public string Directory { get; set; } = string.Empty;
+    public string EmailEnvVar { get; set; } = string.Empty;
+    public string PasswordEnvVar { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
+    public DatabaseSmtpOptions Smtp { get; set; } = new();
     public string SenderId { get; set; } = string.Empty;
     public string BankAccountNo { get; set; } = string.Empty;
 }
 
 /// <summary>
-/// Dictionary keyed by logical database name so environment variables like
-/// DatabaseOptions__&lt;DatabaseName&gt;__Password bind directly onto each entry.
+/// Dictionary keyed by logical database name so each database owns its directory,
+/// SMTP server settings, and environment-variable-backed credentials.
 /// </summary>
 public sealed class DatabaseOptions : Dictionary<string, DatabaseConfig>
 {

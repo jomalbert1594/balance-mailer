@@ -4,7 +4,10 @@
       "commandName": "Project",
       "launchBrowser": true,
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "COMPANY_DB": "TEST_EMAILER",
+        "DB_SAMPLE_EMAIL": "no-reply@chabzprimemeats.com",
+        "DB_SAMPLE_PASSWORD": "dYG3-LkobYi$"
       },
       "applicationUrl": "https://localhost:61314;http://localhost:61315"
     }

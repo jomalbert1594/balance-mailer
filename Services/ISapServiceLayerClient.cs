@@ -16,6 +16,7 @@ public interface ISapSession : IAsyncDisposable
     Task<SapCompanyAdminInfo> GetCompanyAdminInfoAsync(CancellationToken cancellationToken);
     Task<SapHouseBankAccount?> GetHouseBankAccountAsync(string bankAccountNo, CancellationToken cancellationToken);
     Task<SapBank?> GetBankAsync(string bankCode, CancellationToken cancellationToken);
+    Task<SapBusinessPartner?> GetBusinessPartnerAsync(string cardCode, CancellationToken cancellationToken);
     IAsyncEnumerable<IReadOnlyList<SapBusinessPartner>> GetBusinessPartnersAsync(
         int batchSize,
         IReadOnlyCollection<int> excludedPayTermsGrpCodes,

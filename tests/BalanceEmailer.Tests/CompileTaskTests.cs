@@ -6,6 +6,7 @@ using BalanceEmailer.Services;
 using BalanceEmailer.Tasks;
 using BalanceEmailer.Triggers;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using MsOptions = Microsoft.Extensions.Options.Options;
@@ -80,15 +81,7 @@ public sealed class CompileTaskTests
             }
         };
 
-        var task = new CompileTask(
-            testDb.ScopeFactory,
-            sapClient,
-            MsOptions.Create(new CoreOptions { SendDaysBefore = 2, ResendDays = 7 }),
-            MsOptions.Create(new SapOptions()),
-            MsOptions.Create(new TaskOptions()),
-            MsOptions.Create(dbOptions),
-            timeProvider,
-            NullLogger<CompileTask>.Instance);
+        var task = CreateCompileTask(testDb, sapClient, new CoreOptions { SendDaysBefore = 2, ResendDays = 7 }, dbOptions, timeProvider);
 
         await task.RunAsync(new CompileTrigger(CompileMode.Overdue, now), CancellationToken.None);
 
@@ -140,15 +133,7 @@ public sealed class CompileTaskTests
             ["DB1"] = new DatabaseConfig { Database = "SBODEMO", Directory = Path.GetTempPath(), Email = "noreply@acme.com" }
         };
 
-        var task = new CompileTask(
-            testDb.ScopeFactory,
-            new FakeSapClient(fakeSession),
-            MsOptions.Create(new CoreOptions { SendDaysBefore = 2, ResendDays = 7 }),
-            MsOptions.Create(new SapOptions()),
-            MsOptions.Create(new TaskOptions()),
-            MsOptions.Create(dbOptions),
-            timeProvider,
-            NullLogger<CompileTask>.Instance);
+        var task = CreateCompileTask(testDb, new FakeSapClient(fakeSession), new CoreOptions { SendDaysBefore = 2, ResendDays = 7 }, dbOptions, timeProvider);
 
         await task.RunAsync(new CompileTrigger(CompileMode.NearingDue, now), CancellationToken.None);
 
@@ -158,6 +143,120 @@ public sealed class CompileTaskTests
         Assert.Equal(SoaType.NearingDue, header.SoaType);
         Assert.Equal(0m, header.TotalDue);
         Assert.Equal(500m, header.TotalBalance);
+    }
+
+    [Fact]
+    public async Task RunAsync_SkipsPartnerWithExistingInFlightSoa_AndPartialUniqueIndexPreventsDuplicates()
+    {
+        using var testDb = new SqliteTestDb();
+        var now = new DateTime(2026, 12, 18, 8, 0, 0, DateTimeKind.Utc);
+        var timeProvider = new FakeTimeProvider(now);
+
+        using (var seedScope = testDb.ScopeFactory.CreateScope())
+        {
+            var db = seedScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.SoaHeaders.Add(new SoaHeader
+            {
+                DatabaseName = "DB1",
+                CardCode = "C_INFLIGHT",
+                DateIssued = now.AddDays(-1),
+                CreatedAt = now.AddDays(-1),
+                Status = SoaStatus.Rendered
+            });
+            await db.SaveChangesAsync();
+
+            // Partial unique index rejects a second in-flight row for the same (DatabaseName, CardCode).
+            db.SoaHeaders.Add(new SoaHeader
+            {
+                DatabaseName = "DB1",
+                CardCode = "C_INFLIGHT",
+                DateIssued = now,
+                CreatedAt = now,
+                Status = SoaStatus.Compiled
+            });
+            await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        }
+
+        // After clearing tracker, verify a Sent row does NOT block a future Compiled row.
+        using (var historyScope = testDb.ScopeFactory.CreateScope())
+        {
+            var db = historyScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.SoaHeaders.Add(new SoaHeader
+            {
+                DatabaseName = "DB1",
+                CardCode = "C_HISTORICAL",
+                DateIssued = now.AddDays(-10),
+                CreatedAt = now.AddDays(-10),
+                Status = SoaStatus.Sent
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var fakeSession = new FakeSapSession
+        {
+            CompanyInfo = new SapCompanyAdminInfo { CompanyName = "Acme Corp" },
+            Partners =
+            [
+                new SapBusinessPartner { CardCode = "C_INFLIGHT", CardName = "InFlight", EmailAddress = "inf@example.com", CurrentAccountBalance = 100 },
+                new SapBusinessPartner { CardCode = "C_HISTORICAL", CardName = "Historical", EmailAddress = "hist@example.com", CurrentAccountBalance = 100 }
+            ],
+            InvoicesByPartner = new Dictionary<string, List<SapInvoice>>
+            {
+                ["C_INFLIGHT"] =
+                [
+                    new SapInvoice { DocEntry = 1, DocNum = 4001, CardCode = "C_INFLIGHT", DocDate = "2026-12-01", DocDueDate = "2026-12-10", DocTotal = 100, PaidToDate = 0 }
+                ],
+                ["C_HISTORICAL"] =
+                [
+                    new SapInvoice { DocEntry = 2, DocNum = 4002, CardCode = "C_HISTORICAL", DocDate = "2026-12-01", DocDueDate = "2026-12-10", DocTotal = 100, PaidToDate = 0 }
+                ]
+            }
+        };
+
+        var dbOptions = new DatabaseOptions
+        {
+            ["DB1"] = new DatabaseConfig { Database = "SBODEMO", Directory = Path.GetTempPath(), Email = "noreply@acme.com" }
+        };
+
+        var task = CreateCompileTask(testDb, new FakeSapClient(fakeSession), new CoreOptions { SendDaysBefore = 2, ResendDays = 7 }, dbOptions, timeProvider);
+        await task.RunAsync(new CompileTrigger(CompileMode.Overdue, now), CancellationToken.None);
+
+        using var verifyScope = testDb.ScopeFactory.CreateScope();
+        var verifyDb = verifyScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(1, await verifyDb.SoaHeaders.CountAsync(x => x.CardCode == "C_INFLIGHT"));
+        Assert.Equal(2, await verifyDb.SoaHeaders.CountAsync(x => x.CardCode == "C_HISTORICAL"));
+    }
+
+    private static CompileTask CreateCompileTask(
+        SqliteTestDb testDb,
+        ISapServiceLayerClient sapClient,
+        CoreOptions coreOptions,
+        DatabaseOptions dbOptions,
+        TimeProvider timeProvider)
+    {
+        var sapOpts = MsOptions.Create(new SapOptions());
+        var taskOpts = MsOptions.Create(new TaskOptions());
+        var dbOpts = MsOptions.Create(dbOptions);
+        var memoryCache = new MemoryCache(new MemoryCacheOptions());
+
+        var partnerCompiler = new SoaPartnerCompiler(
+            testDb.ScopeFactory,
+            sapClient,
+            memoryCache,
+            MsOptions.Create(coreOptions),
+            sapOpts,
+            taskOpts,
+            dbOpts,
+            timeProvider,
+            NullLogger<SoaPartnerCompiler>.Instance);
+
+        return new CompileTask(
+            sapClient,
+            partnerCompiler,
+            sapOpts,
+            taskOpts,
+            dbOpts,
+            NullLogger<CompileTask>.Instance);
     }
 
     private sealed class FakeSapClient : ISapServiceLayerClient
@@ -185,6 +284,9 @@ public sealed class CompileTaskTests
 
         public Task<SapBank?> GetBankAsync(string bankCode, CancellationToken cancellationToken) =>
             Task.FromResult(Bank);
+
+        public Task<SapBusinessPartner?> GetBusinessPartnerAsync(string cardCode, CancellationToken cancellationToken) =>
+            Task.FromResult(Partners.FirstOrDefault(p => p.CardCode == cardCode));
 
         public async IAsyncEnumerable<IReadOnlyList<SapBusinessPartner>> GetBusinessPartnersAsync(
             int batchSize,
