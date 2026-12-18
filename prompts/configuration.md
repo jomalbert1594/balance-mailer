@@ -7,8 +7,10 @@ Use standard ASP.NET Core double-underscore (`__`) environment variable binding 
   - `Sap__Password=<sap-password>`
 - **Trigger Endpoint Security**:
   - `TriggerApiKey=<shared-secret>` (validated against `X-Api-Key` header on CRON trigger endpoints)
-- **Per-Database Email Passwords**:
-  - `DatabaseOptions__<DatabaseName>__Password=<company-email-password>` (binds directly onto each entry in `DatabaseOptions`)
+- **Per-Database Email Credentials**:
+  - `<COMPANY_EMAIL_ENV_VAR>=<company-email>`
+  - `<COMPANY_PASSWORD_ENV_VAR>=<company-email-password>`
+  - Each database entry in `DatabaseOptions` specifies the environment variable names (`EmailEnvVar` and `PasswordEnvVar`) rather than the credential values themselves. Resolve them via `IConfiguration` (supporting both OS environment variables and `dotnet user-secrets`) and validate on startup (`IPostConfigureOptions` + `ValidateOnStart()`).
 
 ## II. APPSETTINGS
 Declare strongly typed C# options classes bound via `IOptions<T>` so all sections below are deserializable.
@@ -26,22 +28,6 @@ Declare strongly typed C# options classes bound via `IOptions<T>` so all section
     "Safety": {
       "DryRun": false,
       "TestRecipientEmail": null
-    }
-  }
-  ```
-
-- **SMTP Options** (`SmtpOptions`):
-  ```json
-  {
-    "SmtpOptions": {
-      "Host": "smtp.example.com",
-      "Port": 587,
-      "UseSsl": false,
-      "StartTls": true,
-      "FromDisplayName": "Company No-Reply",
-      "ReplyTo": "billing@example.com",
-      "CcEmails": [],
-      "DelayBetweenEmailsMs": 200
     }
   }
   ```
@@ -82,16 +68,24 @@ Declare strongly typed C# options classes bound via `IOptions<T>` so all section
   ```
 
 - **DatabaseOptions** (`DatabaseOptions`):
-  - Dictionary keyed by `<DatabaseName>` so each database owns its directory, email account, sender ID, and bank account in one place.
-  - Omit `Password` from `appsettings.json`; supply it via `DatabaseOptions__<DatabaseName>__Password` environment variable.
+  - Dictionary keyed by `<DatabaseName>` so each database owns its directory, SMTP server settings (`Smtp`), email credential variable names (`EmailEnvVar` and `PasswordEnvVar`), sender ID, and bank account in one place.
+  - `Smtp` holds non-secret connection settings per database (overridable in development via `appsettings.Development.json` or `DatabaseOptions__<DatabaseName>__Smtp__*` environment variables).
+  - Expose only the environment variable *names* (`EmailEnvVar` and `PasswordEnvVar`) in `appsettings.json`; never store actual email addresses or passwords in `appsettings.json`. Resolve both via `IConfiguration` and validate on startup (`IPostConfigureOptions` + `ValidateOnStart()`).
   ```json
   {
     "DatabaseOptions": {
       "<DatabaseName>": {
         "Database": "<COMPANY_DB>",
         "Directory": "path/to/the/directory",
-        "Email": "<COMPANY_EMAIL>",
-        "Password": "",
+        "EmailEnvVar": "<COMPANY_EMAIL_ENV_VAR>",
+        "PasswordEnvVar": "<COMPANY_PASSWORD_ENV_VAR>",
+        "Smtp": {
+          "Host": "smtp.example.com",
+          "Port": 587,
+          "UseSsl": false,
+          "StartTls": true,
+          "DelayBetweenEmailsMs": 200
+        },
         "SenderId": "<SMS_SENDER_ID>",
         "BankAccountNo": "<BANK_ACCOUNT_NUMBER>"
       }
