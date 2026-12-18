@@ -81,7 +81,17 @@ public sealed class RenderTask : IRenderTask
                             $"No Directory configured in DatabaseOptions for database '{header.DatabaseName}'.");
                     }
 
-                    Directory.CreateDirectory(dbConfig.Directory);
+                    if(Directory.Exists(dbConfig.Directory))
+                    {
+                        _logger.LogInformation($"Directory: {dbConfig.Directory} is existing");
+                    }
+                    else
+                    {
+                        _logger.LogInformation($"Directory: {dbConfig.Directory} does not exist.");
+                    }
+
+                    var newDirectory = Path.Combine(dbConfig.Directory, header.DatabaseName);
+                    Directory.CreateDirectory(newDirectory);
                     var finalPath = Path.Combine(dbConfig.Directory, $"{header.Id}.pdf");
                     tmpPath = $"{finalPath}.tmp";
 
