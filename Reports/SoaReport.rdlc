@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2008/01/reportdefinition" xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner">
+  <DataSources>
+    <DataSource Name="SoaDataSource">
+      <ConnectionProperties>
+        <DataProvider>System.Data.DataSet</DataProvider>
+        <ConnectString>/* Local Connection */</ConnectString>
+      </ConnectionProperties>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="SOAHeader">
+      <Query>
+        <DataSourceName>SoaDataSource</DataSourceName>
+        <CommandText>/* Local Query */</CommandText>
+      </Query>
+      <Fields>
+        <Field Name="Id"><DataField>Id</DataField><rd:TypeName>System.Int32</rd:TypeName></Field>
+        <Field Name="CompanyName"><DataField>CompanyName</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="CompanyAddress"><DataField>CompanyAddress</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="BankAccountName"><DataField>BankAccountName</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="BankAccountNumber"><DataField>BankAccountNumber</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="BankAddress"><DataField>BankAddress</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="BankName"><DataField>BankName</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="DateIssued"><DataField>DateIssued</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="SoaType"><DataField>SoaType</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="CardCode"><DataField>CardCode</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="CustomerName"><DataField>CustomerName</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="CustomerAddress"><DataField>CustomerAddress</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="CustomerContactNo"><DataField>CustomerContactNo</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="CustomerEmail"><DataField>CustomerEmail</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="TotalDue"><DataField>TotalDue</DataField><rd:TypeName>System.Decimal</rd:TypeName></Field>
+        <Field Name="TotalBalance"><DataField>TotalBalance</DataField><rd:TypeName>System.Decimal</rd:TypeName></Field>
+      </Fields>
+    </DataSet>
+    <DataSet Name="SOAItems">
+      <Query>
+        <DataSourceName>SoaDataSource</DataSourceName>
+        <CommandText>/* Local Query */</CommandText>
+      </Query>
+      <Fields>
+        <Field Name="OrderNo"><DataField>OrderNo</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="DeliveryDate"><DataField>DeliveryDate</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="DueDate"><DataField>DueDate</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Status"><DataField>Status</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="TotalAmount"><DataField>TotalAmount</DataField><rd:TypeName>System.Decimal</rd:TypeName></Field>
+        <Field Name="Balance"><DataField>Balance</DataField><rd:TypeName>System.Decimal</rd:TypeName></Field>
+        <Field Name="IsOverdue"><DataField>IsOverdue</DataField><rd:TypeName>System.Boolean</rd:TypeName></Field>
+      </Fields>
+    </DataSet>
+  </DataSets>
+  <Body>
+    <ReportItems>
+      <Textbox Name="CompanyTitle">
+        <CanGrow>true</CanGrow>
+        <Paragraphs><Paragraph><TextRuns><TextRun><Value>=First(Fields!CompanyName.Value, "SOAHeader")</Value><Style><FontSize>14pt</FontSize><FontWeight>Bold</FontWeight></Style></TextRun></TextRuns></Paragraph></Paragraphs>
+        <Top>0.1in</Top>
+        <Left>0.1in</Left>
+        <Height>0.3in</Height>
+        <Width>5.0in</Width>
+        <Style />
+      </Textbox>
+      <Textbox Name="CompanyAddressBox">
+        <CanGrow>true</CanGrow>
+        <Paragraphs><Paragraph><TextRuns><TextRun><Value>=First(Fields!CompanyAddress.Value, "SOAHeader")</Value><Style><FontSize>9pt</FontSize></Style></TextRun></TextRuns></Paragraph></Paragraphs>
+        <Top>0.42in</Top>
+        <Left>0.1in</Left>
+        <Height>0.25in</Height>
+        <Width>5.0in</Width>
+        <Style />
+      </Textbox>
+      <Textbox Name="ReportTitleBox">
+        <CanGrow>true</CanGrow>
+        <Paragraphs><Paragraph><TextRuns><TextRun><Value>STATEMENT OF ACCOUNT</Value><Style><FontSize>12pt</FontSize><FontWeight>Bold</FontWeight></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+        <Top>0.1in</Top>
+        <Left>5.2in</Left>
+        <Height>0.3in</Height>
+        <Width>2.4in</Width>
+        <Style />
+      </Textbox>
+      <Textbox Name="DateIssuedBox">
+        <CanGrow>true</CanGrow>
+        <Paragraphs><Paragraph><TextRuns><TextRun><Value>="Date Issued: " &amp; First(Fields!DateIssued.Value, "SOAHeader")</Value><Style><FontSize>9pt</FontSize></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+        <Top>0.42in</Top>
+        <Left>5.2in</Left>
+        <Height>0.25in</Height>
+        <Width>2.4in</Width>
+        <Style />
+      </Textbox>
+      <Textbox Name="CustomerDetailsBox">
+        <CanGrow>true</CanGrow>
+        <Paragraphs><Paragraph><TextRuns><TextRun><Value>="Bill To: " &amp; First(Fields!CustomerName.Value, "SOAHeader") &amp; " (" &amp; First(Fields!CardCode.Value, "SOAHeader") &amp; ")" &amp; vbCrLf &amp; First(Fields!CustomerAddress.Value, "SOAHeader") &amp; vbCrLf &amp; "Contact: " &amp; First(Fields!CustomerContactNo.Value, "SOAHeader") &amp; " | " &amp; First(Fields!CustomerEmail.Value, "SOAHeader")</Value><Style><FontSize>9pt</FontSize></Style></TextRun></TextRuns></Paragraph></Paragraphs>
+        <Top>0.8in</Top>
+        <Left>0.1in</Left>
+        <Height>0.65in</Height>
+        <Width>4.3in</Width>
+        <Style><Border><Style>Solid</Style><Color>LightGrey</Color></Border><PaddingLeft>4pt</PaddingLeft><PaddingTop>4pt</PaddingTop></Style>
+      </Textbox>
+      <Textbox Name="BankDetailsBox">
+        <CanGrow>true</CanGrow>
+        <Paragraphs><Paragraph><TextRuns><TextRun><Value>="Remit Payment To:" &amp; vbCrLf &amp; First(Fields!BankName.Value, "SOAHeader") &amp; vbCrLf &amp; First(Fields!BankAccountName.Value, "SOAHeader") &amp; " - " &amp; First(Fields!BankAccountNumber.Value, "SOAHeader") &amp; vbCrLf &amp; First(Fields!BankAddress.Value, "SOAHeader")</Value><Style><FontSize>9pt</FontSize></Style></TextRun></TextRuns></Paragraph></Paragraphs>
+        <Top>0.8in</Top>
+        <Left>4.5in</Left>
+        <Height>0.65in</Height>
+        <Width>3.1in</Width>
+        <Style><Border><Style>Solid</Style><Color>LightGrey</Color></Border><PaddingLeft>4pt</PaddingLeft><PaddingTop>4pt</PaddingTop></Style>
+      </Textbox>
+      <Tablix Name="ItemsTable">
+        <TablixBody>
+          <TablixColumns>
+            <TablixColumn><Width>1.1in</Width></TablixColumn>
+            <TablixColumn><Width>1.15in</Width></TablixColumn>
+            <TablixColumn><Width>1.15in</Width></TablixColumn>
+            <TablixColumn><Width>1.1in</Width></TablixColumn>
+            <TablixColumn><Width>1.5in</Width></TablixColumn>
+            <TablixColumn><Width>1.5in</Width></TablixColumn>
+          </TablixColumns>
+          <TablixRows>
+            <TablixRow>
+              <Height>0.26in</Height>
+              <TablixCells>
+                <TablixCell><CellContents><Textbox Name="HdrOrderNo"><Paragraphs><Paragraph><TextRuns><TextRun><Value>Order No</Value><Style><FontWeight>Bold</FontWeight><FontSize>9pt</FontSize></Style></TextRun></TextRuns></Paragraph></Paragraphs><Style><BackgroundColor>WhiteSmoke</BackgroundColor><Border><Style>Solid</Style><Color>Gray</Color></Border><PaddingLeft>4pt</PaddingLeft><PaddingTop>3pt</PaddingTop></Style></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name="HdrDeliveryDate"><Paragraphs><Paragraph><TextRuns><TextRun><Value>Delivery Date</Value><Style><FontWeight>Bold</FontWeight><FontSize>9pt</FontSize></Style></TextRun></TextRuns></Paragraph></Paragraphs><Style><BackgroundColor>WhiteSmoke</BackgroundColor><Border><Style>Solid</Style><Color>Gray</Color></Border><PaddingLeft>4pt</PaddingLeft><PaddingTop>3pt</PaddingTop></Style></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name="HdrDueDate"><Paragraphs><Paragraph><TextRuns><TextRun><Value>Due Date</Value><Style><FontWeight>Bold</FontWeight><FontSize>9pt</FontSize></Style></TextRun></TextRuns></Paragraph></Paragraphs><Style><BackgroundColor>WhiteSmoke</BackgroundColor><Border><Style>Solid</Style><Color>Gray</Color></Border><PaddingLeft>4pt</PaddingLeft><PaddingTop>3pt</PaddingTop></Style></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name="HdrStatus"><Paragraphs><Paragraph><TextRuns><TextRun><Value>Status</Value><Style><FontWeight>Bold</FontWeight><FontSize>9pt</FontSize></Style></TextRun></TextRuns></Paragraph></Paragraphs><Style><BackgroundColor>WhiteSmoke</BackgroundColor><Border><Style>Solid</Style><Color>Gray</Color></Border><PaddingLeft>4pt</PaddingLeft><PaddingTop>3pt</PaddingTop></Style></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name="HdrTotalAmount"><Paragraphs><Paragraph><TextRuns><TextRun><Value>Total Amount</Value><Style><FontWeight>Bold</FontWeight><FontSize>9pt</FontSize></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs><Style><BackgroundColor>WhiteSmoke</BackgroundColor><Border><Style>Solid</Style><Color>Gray</Color></Border><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop></Style></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name="HdrBalance"><Paragraphs><Paragraph><TextRuns><TextRun><Value>Balance</Value><Style><FontWeight>Bold</FontWeight><FontSize>9pt</FontSize></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs><Style><BackgroundColor>WhiteSmoke</BackgroundColor><Border><Style>Solid</Style><Color>Gray</Color></Border><PaddingRight>4pt</PaddingRight><PaddingTop>3pt</PaddingTop></Style></Textbox></CellContents></TablixCell>
+              </TablixCells>
+            </TablixRow>
+            <TablixRow>
+              <Height>0.24in</Height>
+              <TablixCells>
+                <TablixCell><CellContents><Textbox Name="CellOrderNo"><CanGrow>true</CanGrow><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!OrderNo.Value</Value><Style><FontSize>9pt</FontSize></Style></TextRun></TextRuns></Paragraph></Paragraphs><Style><Border><Style>Solid</Style><Color>LightGrey</Color></Border><PaddingLeft>4pt</PaddingLeft><PaddingTop>2pt</PaddingTop></Style></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name="CellDeliveryDate"><CanGrow>true</CanGrow><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!DeliveryDate.Value</Value><Style><FontSize>9pt</FontSize></Style></TextRun></TextRuns></Paragraph></Paragraphs><Style><Border><Style>Solid</Style><Color>LightGrey</Color></Border><PaddingLeft>4pt</PaddingLeft><PaddingTop>2pt</PaddingTop></Style></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name="CellDueDate"><CanGrow>true</CanGrow><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!DueDate.Value</Value><Style><FontSize>9pt</FontSize><Color>=IIf(Fields!IsOverdue.Value, "Red", "Black")</Color></Style></TextRun></TextRuns></Paragraph></Paragraphs><Style><Border><Style>Solid</Style><Color>LightGrey</Color></Border><PaddingLeft>4pt</PaddingLeft><PaddingTop>2pt</PaddingTop></Style></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name="CellStatus"><CanGrow>true</CanGrow><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!Status.Value</Value><Style><FontSize>9pt</FontSize></Style></TextRun></TextRuns></Paragraph></Paragraphs><Style><Border><Style>Solid</Style><Color>LightGrey</Color></Border><PaddingLeft>4pt</PaddingLeft><PaddingTop>2pt</PaddingTop></Style></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name="CellTotalAmount"><CanGrow>true</CanGrow><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!TotalAmount.Value</Value><Style><FontSize>9pt</FontSize><Format>#,##0.00</Format></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Style>Solid</Style><Color>LightGrey</Color></Border><PaddingRight>4pt</PaddingRight><PaddingTop>2pt</PaddingTop></Style></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name="CellBalance"><CanGrow>true</CanGrow><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!Balance.Value</Value><Style><FontSize>9pt</FontSize><Format>#,##0.00</Format></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs><Style><Border><Style>Solid</Style><Color>LightGrey</Color></Border><PaddingRight>4pt</PaddingRight><PaddingTop>2pt</PaddingTop></Style></Textbox></CellContents></TablixCell>
+              </TablixCells>
+            </TablixRow>
+          </TablixRows>
+        </TablixBody>
+        <TablixColumnHierarchy><TablixMembers><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /></TablixMembers></TablixColumnHierarchy>
+        <TablixRowHierarchy><TablixMembers><TablixMember><KeepWithGroup>After</KeepWithGroup></TablixMember><TablixMember><Group Name="Details" /></TablixMember></TablixMembers></TablixRowHierarchy>
+        <DataSetName>SOAItems</DataSetName>
+        <Top>1.6in</Top>
+        <Left>0.1in</Left>
+        <Height>0.5in</Height>
+        <Width>7.5in</Width>
+      </Tablix>
+      <Textbox Name="TotalsBox">
+        <CanGrow>true</CanGrow>
+        <Paragraphs><Paragraph><TextRuns><TextRun><Value>="Total Due: " &amp; Format(First(Fields!TotalDue.Value, "SOAHeader"), "#,##0.00") &amp; vbCrLf &amp; "Total Balance: " &amp; Format(First(Fields!TotalBalance.Value, "SOAHeader"), "#,##0.00")</Value><Style><FontSize>10pt</FontSize><FontWeight>Bold</FontWeight></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+        <Top>2.25in</Top>
+        <Left>4.6in</Left>
+        <Height>0.45in</Height>
+        <Width>3.0in</Width>
+        <Style><PaddingRight>4pt</PaddingRight></Style>
+      </Textbox>
+    </ReportItems>
+    <Height>2.8in</Height>
+    <Style />
+  </Body>
+  <Width>7.7in</Width>
+  <Page>
+    <PageHeight>11in</PageHeight>
+    <PageWidth>8.5in</PageWidth>
+    <LeftMargin>0.4in</LeftMargin>
+    <RightMargin>0.4in</RightMargin>
+    <TopMargin>0.4in</TopMargin>
+    <BottomMargin>0.4in</BottomMargin>
+    <Style />
+  </Page>
+</Report>

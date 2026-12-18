@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+appsettings.Local.json
+appsettings.*.local.json
+out/
+publish/
+TestResults/
+*.pdf
+*.pdf.tmp
